@@ -4,50 +4,67 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
-import tn.esprit.autoloc.autolocapi.repository.ReservationRepository;
+import tn.esprit.autoloc.autolocapi.dto.ReservationDTO;
+import tn.esprit.autoloc.autolocapi.mapper.ReservationMapper;
+import tn.esprit.autoloc.autolocapi.service.ReservationService;
 
 @RestController
 @RequestMapping("/reservations")
 public class ReservationController {
 
-    private final ReservationRepository reservationRepository;
+    private final ReservationService reservationService;
+    private final ReservationMapper reservationMapper;
 
-    public ReservationController(ReservationRepository reservationRepository) {
-        this.reservationRepository = reservationRepository;
+    public ReservationController(ReservationService reservationService, ReservationMapper reservationMapper) {
+        this.reservationService = reservationService;
+        this.reservationMapper = reservationMapper;
     }
 
     @GetMapping
-    public List<Reservation> getAll() {
-        return reservationRepository.findAll();
+    public List<ReservationDTO> getAll() {
+        return reservationService.findAll().stream()
+                .map(reservationMapper::toDto)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Reservation> getById(@PathVariable Long id) {
-        return reservationRepository.findById(id)
+    public ResponseEntity<ReservationDTO> getById(@PathVariable Long id) {
+        return reservationService.findById(id)
+                .map(reservationMapper::toDto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/add")
-    public Reservation create(@RequestBody Reservation reservation) {
-        return reservationRepository.save(reservation);
+    public ReservationDTO create(@RequestBody ReservationDTO reservationDTO) {
+        return reservationMapper.toDto(reservationService.save(
+                reservationMapper.toEntity(reservationDTO),
+                reservationDTO.idClient(),
+                reservationDTO.idVehicule(),
+                reservationDTO.idContrat()));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Reservation> update(@PathVariable Long id, @RequestBody Reservation reservation) {
-        if (!reservationRepository.existsById(id)) {
+    public ResponseEntity<ReservationDTO> update(
+            @PathVariable Long id, @RequestBody ReservationDTO reservationDTO) {
+        if (!reservationService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        Reservation reservation = reservationMapper.toEntity(reservationDTO);
         reservation.setIdReservation(id);
-        return ResponseEntity.ok(reservationRepository.save(reservation));
+        return ResponseEntity.ok(reservationMapper.toDto(reservationService.save(
+                reservation,
+                reservationDTO.idClient(),
+                reservationDTO.idVehicule(),
+                reservationDTO.idContrat())));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!reservationRepository.existsById(id)) {
+        if (!reservationService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        reservationRepository.deleteById(id);
+        reservationService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }

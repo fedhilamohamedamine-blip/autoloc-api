@@ -31,4 +31,8 @@ public class AgenceService {
     public void deleteById(Long id) {
         agenceRepository.deleteById(id);
     }
+
+    public boolean existsById(Long id) {
+        return agenceRepository.existsById(id);
+    }
 }

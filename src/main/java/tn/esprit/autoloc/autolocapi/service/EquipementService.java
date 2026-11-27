@@ -31,4 +31,8 @@ public class EquipementService {
     public void deleteById(Long id) {
         equipementRepository.deleteById(id);
     }
+
+    public boolean existsById(Long id) {
+        return equipementRepository.existsById(id);
+    }
 }

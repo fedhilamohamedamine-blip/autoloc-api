@@ -31,4 +31,8 @@ public class ContratService {
     public void deleteById(Long id) {
         contratRepository.deleteById(id);
     }
+
+    public boolean existsById(Long id) {
+        return contratRepository.existsById(id);
+    }
 }

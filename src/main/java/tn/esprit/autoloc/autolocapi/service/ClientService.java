@@ -31,4 +31,8 @@ public class ClientService {
     public void deleteById(Long id) {
         clientRepository.deleteById(id);
     }
+
+    public boolean existsById(Long id) {
+        return clientRepository.existsById(id);
+    }
 }

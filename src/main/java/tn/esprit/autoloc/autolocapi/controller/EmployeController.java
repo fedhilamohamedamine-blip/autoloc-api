@@ -4,65 +4,70 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Employe;
-import tn.esprit.autoloc.autolocapi.repository.EmployeRepository;
+import tn.esprit.autoloc.autolocapi.dto.EmployeDTO;
+import tn.esprit.autoloc.autolocapi.mapper.EmployeMapper;
 import tn.esprit.autoloc.autolocapi.service.EmployeService;
 
 @RestController
 @RequestMapping("/employes")
 public class EmployeController {
 
-    private final EmployeRepository employeRepository;
     private final EmployeService employeService;
+    private final EmployeMapper employeMapper;
 
-    public EmployeController(EmployeRepository employeRepository, EmployeService employeService) {
-        this.employeRepository = employeRepository;
+    public EmployeController(EmployeService employeService, EmployeMapper employeMapper) {
         this.employeService = employeService;
+        this.employeMapper = employeMapper;
     }
 
     @GetMapping
-    public List<Employe> getAll() {
-        return employeRepository.findAll();
+    public List<EmployeDTO> getAll() {
+        return employeService.findAll().stream()
+                .map(employeMapper::toDto)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Employe> getById(@PathVariable Long id) {
-        return employeRepository.findById(id)
+    public ResponseEntity<EmployeDTO> getById(@PathVariable Long id) {
+        return employeService.findById(id)
+                .map(employeMapper::toDto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/add")
-    public Employe create(@RequestBody Employe employe) {
-        return employeRepository.save(employe);
+    public EmployeDTO create(@RequestBody EmployeDTO employeDTO) {
+        return employeMapper.toDto(employeService.save(employeMapper.toEntity(employeDTO)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Employe> update(@PathVariable Long id, @RequestBody Employe employe) {
-        if (!employeRepository.existsById(id)) {
+    public ResponseEntity<EmployeDTO> update(@PathVariable Long id, @RequestBody EmployeDTO employeDTO) {
+        if (!employeService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        Employe employe = employeMapper.toEntity(employeDTO);
         employe.setIdEmploye(id);
-        return ResponseEntity.ok(employeRepository.save(employe));
+        return ResponseEntity.ok(employeMapper.toDto(employeService.save(employe)));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!employeRepository.existsById(id)) {
+        if (!employeService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        employeRepository.deleteById(id);
+        employeService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}/desaffecter")
-    public Employe desaffecter(@PathVariable("id") Long idEmploye) {
-        return employeService.desaffecterEmploye(idEmploye);
+    public EmployeDTO desaffecter(@PathVariable("id") Long idEmploye) {
+        return employeMapper.toDto(employeService.desaffecterEmploye(idEmploye));
     }
 
     @PutMapping("/{id}/affecter/{idAgence}")
-    public Employe affecter(
+    public EmployeDTO affecter(
             @PathVariable("id") Long idEmploye,
             @PathVariable Long idAgence) {
-        return employeService.affecterEmploye(idEmploye, idAgence);
+        return employeMapper.toDto(employeService.affecterEmploye(idEmploye, idAgence));
     }
 }

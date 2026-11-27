@@ -63,4 +63,8 @@ public class EmployeService {
     public void deleteById(Long id) {
         employeRepository.deleteById(id);
     }
+
+    public boolean existsById(Long id) {
+        return employeRepository.existsById(id);
+    }
 }

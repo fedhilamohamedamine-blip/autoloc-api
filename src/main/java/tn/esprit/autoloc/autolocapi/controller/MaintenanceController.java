@@ -4,50 +4,61 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Maintenance;
-import tn.esprit.autoloc.autolocapi.repository.MaintenanceRepository;
+import tn.esprit.autoloc.autolocapi.dto.MaintenanceDTO;
+import tn.esprit.autoloc.autolocapi.mapper.MaintenanceMapper;
+import tn.esprit.autoloc.autolocapi.service.MaintenanceService;
 
 @RestController
 @RequestMapping("/maintenances")
 public class MaintenanceController {
 
-    private final MaintenanceRepository maintenanceRepository;
+    private final MaintenanceService maintenanceService;
+    private final MaintenanceMapper maintenanceMapper;
 
-    public MaintenanceController(MaintenanceRepository maintenanceRepository) {
-        this.maintenanceRepository = maintenanceRepository;
+    public MaintenanceController(MaintenanceService maintenanceService, MaintenanceMapper maintenanceMapper) {
+        this.maintenanceService = maintenanceService;
+        this.maintenanceMapper = maintenanceMapper;
     }
 
     @GetMapping
-    public List<Maintenance> getAll() {
-        return maintenanceRepository.findAll();
+    public List<MaintenanceDTO> getAll() {
+        return maintenanceService.findAll().stream()
+                .map(maintenanceMapper::toDto)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Maintenance> getById(@PathVariable Long id) {
-        return maintenanceRepository.findById(id)
+    public ResponseEntity<MaintenanceDTO> getById(@PathVariable Long id) {
+        return maintenanceService.findById(id)
+                .map(maintenanceMapper::toDto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/add")
-    public Maintenance create(@RequestBody Maintenance maintenance) {
-        return maintenanceRepository.save(maintenance);
+    public MaintenanceDTO create(@RequestBody MaintenanceDTO maintenanceDTO) {
+        return maintenanceMapper.toDto(maintenanceService.save(
+                maintenanceMapper.toEntity(maintenanceDTO), maintenanceDTO.idVehicule()));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Maintenance> update(@PathVariable Long id, @RequestBody Maintenance maintenance) {
-        if (!maintenanceRepository.existsById(id)) {
+    public ResponseEntity<MaintenanceDTO> update(
+            @PathVariable Long id, @RequestBody MaintenanceDTO maintenanceDTO) {
+        if (!maintenanceService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        Maintenance maintenance = maintenanceMapper.toEntity(maintenanceDTO);
         maintenance.setIdMaintenance(id);
-        return ResponseEntity.ok(maintenanceRepository.save(maintenance));
+        return ResponseEntity.ok(maintenanceMapper.toDto(maintenanceService.save(
+                maintenance, maintenanceDTO.idVehicule())));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!maintenanceRepository.existsById(id)) {
+        if (!maintenanceService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        maintenanceRepository.deleteById(id);
+        maintenanceService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }

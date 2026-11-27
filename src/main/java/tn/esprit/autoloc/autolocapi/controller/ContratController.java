@@ -4,50 +4,58 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Contrat;
-import tn.esprit.autoloc.autolocapi.repository.ContratRepository;
+import tn.esprit.autoloc.autolocapi.dto.ContratDTO;
+import tn.esprit.autoloc.autolocapi.mapper.ContratMapper;
+import tn.esprit.autoloc.autolocapi.service.ContratService;
 
 @RestController
 @RequestMapping("/contrats")
 public class ContratController {
 
-    private final ContratRepository contratRepository;
+    private final ContratService contratService;
+    private final ContratMapper contratMapper;
 
-    public ContratController(ContratRepository contratRepository) {
-        this.contratRepository = contratRepository;
+    public ContratController(ContratService contratService, ContratMapper contratMapper) {
+        this.contratService = contratService;
+        this.contratMapper = contratMapper;
     }
 
     @GetMapping
-    public List<Contrat> getAll() {
-        return contratRepository.findAll();
+    public List<ContratDTO> getAll() {
+        return contratService.findAll().stream()
+                .map(contratMapper::toDto)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Contrat> getById(@PathVariable Long id) {
-        return contratRepository.findById(id)
+    public ResponseEntity<ContratDTO> getById(@PathVariable Long id) {
+        return contratService.findById(id)
+                .map(contratMapper::toDto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/add")
-    public Contrat create(@RequestBody Contrat contrat) {
-        return contratRepository.save(contrat);
+    public ContratDTO create(@RequestBody ContratDTO contratDTO) {
+        return contratMapper.toDto(contratService.save(contratMapper.toEntity(contratDTO)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Contrat> update(@PathVariable Long id, @RequestBody Contrat contrat) {
-        if (!contratRepository.existsById(id)) {
+    public ResponseEntity<ContratDTO> update(@PathVariable Long id, @RequestBody ContratDTO contratDTO) {
+        if (!contratService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        Contrat contrat = contratMapper.toEntity(contratDTO);
         contrat.setIdContrat(id);
-        return ResponseEntity.ok(contratRepository.save(contrat));
+        return ResponseEntity.ok(contratMapper.toDto(contratService.save(contrat)));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!contratRepository.existsById(id)) {
+        if (!contratService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        contratRepository.deleteById(id);
+        contratService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }

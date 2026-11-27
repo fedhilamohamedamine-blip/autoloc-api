@@ -47,6 +47,29 @@ public class VehiculeService {
     }
 
     public Vehicule save(Vehicule vehicule) {
+        return saveValidated(vehicule);
+    }
+
+    @Transactional
+    public Vehicule save(Vehicule vehicule, Long idAgence, List<Long> idsEquipements) {
+        vehicule.setAgence(idAgence == null
+                ? null
+                : agenceRepository.findById(idAgence)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agence introuvable")));
+        if (idsEquipements == null) {
+            vehicule.setEquipements(null);
+        } else {
+            List<Long> uniqueIds = idsEquipements.stream().distinct().toList();
+            List<Equipement> equipements = equipementRepository.findAllById(uniqueIds);
+            if (equipements.size() != uniqueIds.size()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Équipement introuvable");
+            }
+            vehicule.setEquipements(equipements);
+        }
+        return saveValidated(vehicule);
+    }
+
+    private Vehicule saveValidated(Vehicule vehicule) {
         vehiculeValidator.valider(vehicule);
         Vehicule vehiculeEnregistre = vehiculeRepository.save(vehicule);
         journalisationService.journaliserEnregistrementVehicule(vehiculeEnregistre.getIdVehicule());

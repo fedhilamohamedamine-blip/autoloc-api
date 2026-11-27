@@ -4,50 +4,58 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Client;
-import tn.esprit.autoloc.autolocapi.repository.ClientRepository;
+import tn.esprit.autoloc.autolocapi.dto.ClientDTO;
+import tn.esprit.autoloc.autolocapi.mapper.ClientMapper;
+import tn.esprit.autoloc.autolocapi.service.ClientService;
 
 @RestController
 @RequestMapping("/clients")
 public class ClientController {
 
-    private final ClientRepository clientRepository;
+    private final ClientService clientService;
+    private final ClientMapper clientMapper;
 
-    public ClientController(ClientRepository clientRepository) {
-        this.clientRepository = clientRepository;
+    public ClientController(ClientService clientService, ClientMapper clientMapper) {
+        this.clientService = clientService;
+        this.clientMapper = clientMapper;
     }
 
     @GetMapping
-    public List<Client> getAll() {
-        return clientRepository.findAll();
+    public List<ClientDTO> getAll() {
+        return clientService.findAll().stream()
+                .map(clientMapper::toDto)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Client> getById(@PathVariable Long id) {
-        return clientRepository.findById(id)
+    public ResponseEntity<ClientDTO> getById(@PathVariable Long id) {
+        return clientService.findById(id)
+                .map(clientMapper::toDto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/add")
-    public Client create(@RequestBody Client client) {
-        return clientRepository.save(client);
+    public ClientDTO create(@RequestBody ClientDTO clientDTO) {
+        return clientMapper.toDto(clientService.save(clientMapper.toEntity(clientDTO)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Client> update(@PathVariable Long id, @RequestBody Client client) {
-        if (!clientRepository.existsById(id)) {
+    public ResponseEntity<ClientDTO> update(@PathVariable Long id, @RequestBody ClientDTO clientDTO) {
+        if (!clientService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        Client client = clientMapper.toEntity(clientDTO);
         client.setIdClient(id);
-        return ResponseEntity.ok(clientRepository.save(client));
+        return ResponseEntity.ok(clientMapper.toDto(clientService.save(client)));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!clientRepository.existsById(id)) {
+        if (!clientService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        clientRepository.deleteById(id);
+        clientService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }

@@ -4,50 +4,60 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Paiement;
-import tn.esprit.autoloc.autolocapi.repository.PaiementRepository;
+import tn.esprit.autoloc.autolocapi.dto.PaiementDTO;
+import tn.esprit.autoloc.autolocapi.mapper.PaiementMapper;
+import tn.esprit.autoloc.autolocapi.service.PaiementService;
 
 @RestController
 @RequestMapping("/paiements")
 public class PaiementController {
 
-    private final PaiementRepository paiementRepository;
+    private final PaiementService paiementService;
+    private final PaiementMapper paiementMapper;
 
-    public PaiementController(PaiementRepository paiementRepository) {
-        this.paiementRepository = paiementRepository;
+    public PaiementController(PaiementService paiementService, PaiementMapper paiementMapper) {
+        this.paiementService = paiementService;
+        this.paiementMapper = paiementMapper;
     }
 
     @GetMapping
-    public List<Paiement> getAll() {
-        return paiementRepository.findAll();
+    public List<PaiementDTO> getAll() {
+        return paiementService.findAll().stream()
+                .map(paiementMapper::toDto)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Paiement> getById(@PathVariable Long id) {
-        return paiementRepository.findById(id)
+    public ResponseEntity<PaiementDTO> getById(@PathVariable Long id) {
+        return paiementService.findById(id)
+                .map(paiementMapper::toDto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/add")
-    public Paiement create(@RequestBody Paiement paiement) {
-        return paiementRepository.save(paiement);
+    public PaiementDTO create(@RequestBody PaiementDTO paiementDTO) {
+        return paiementMapper.toDto(paiementService.save(
+                paiementMapper.toEntity(paiementDTO), paiementDTO.idContrat()));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Paiement> update(@PathVariable Long id, @RequestBody Paiement paiement) {
-        if (!paiementRepository.existsById(id)) {
+    public ResponseEntity<PaiementDTO> update(@PathVariable Long id, @RequestBody PaiementDTO paiementDTO) {
+        if (!paiementService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        Paiement paiement = paiementMapper.toEntity(paiementDTO);
         paiement.setIdPaiement(id);
-        return ResponseEntity.ok(paiementRepository.save(paiement));
+        return ResponseEntity.ok(paiementMapper.toDto(paiementService.save(
+                paiement, paiementDTO.idContrat())));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!paiementRepository.existsById(id)) {
+        if (!paiementService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        paiementRepository.deleteById(id);
+        paiementService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }
