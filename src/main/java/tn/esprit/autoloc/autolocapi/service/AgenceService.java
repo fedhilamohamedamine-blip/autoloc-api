@@ -24,6 +24,14 @@ public class AgenceService {
         return agenceRepository.findById(id);
     }
 
+    public List<Agence> findByVille(String ville) {
+        return agenceRepository.findByVille(ville);
+    }
+
+    public List<Agence> findByNomEndingWith(String suffixe) {
+        return agenceRepository.findByNomEndingWithIgnoreCase(suffixe);
+    }
+
     public Agence save(Agence agence) {
         return agenceRepository.save(agence);
     }

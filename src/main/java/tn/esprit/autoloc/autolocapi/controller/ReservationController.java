@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.autolocapi.controller;
 
 import java.util.List;
+import java.time.LocalDate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
@@ -25,6 +26,29 @@ public class ReservationController {
         return reservationService.findAll().stream()
                 .map(reservationMapper::toDto)
                 .toList();
+    }
+
+    @GetMapping("/recherche/debut-apres")
+    public List<ReservationDTO> getByDateDebutAfter(@RequestParam LocalDate date) {
+        return reservationService.findByDateDebutAfter(date).stream()
+                .map(reservationMapper::toDto).toList();
+    }
+
+    @GetMapping("/recherche/fin-avant")
+    public List<ReservationDTO> getByDateFinBefore(@RequestParam LocalDate date) {
+        return reservationService.findByDateFinBefore(date).stream()
+                .map(reservationMapper::toDto).toList();
+    }
+
+    @GetMapping("/recherche/par-client/{idClient}")
+    public List<ReservationDTO> getByClient(@PathVariable Long idClient) {
+        return reservationService.findByClientId(idClient).stream()
+                .map(reservationMapper::toDto).toList();
+    }
+
+    @GetMapping("/statistiques/par-client")
+    public List<Object[]> compterReservationsParClient() {
+        return reservationService.compterReservationsParClient();
     }
 
     @GetMapping("/{id}")

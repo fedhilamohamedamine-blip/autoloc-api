@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.autolocapi.controller;
 
 import java.util.List;
+import java.time.LocalDate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Maintenance;
@@ -25,6 +26,14 @@ public class MaintenanceController {
         return maintenanceService.findAll().stream()
                 .map(maintenanceMapper::toDto)
                 .toList();
+    }
+
+    @GetMapping("/recherche/date-fin-entre")
+    public List<MaintenanceDTO> getByDateFinBetween(
+            @RequestParam LocalDate debut,
+            @RequestParam LocalDate fin) {
+        return maintenanceService.findByDateFinBetween(debut, fin).stream()
+                .map(maintenanceMapper::toDto).toList();
     }
 
     @GetMapping("/{id}")

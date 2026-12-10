@@ -27,6 +27,16 @@ public class AgenceController {
                 .toList();
     }
 
+    @GetMapping("/recherche/par-ville")
+    public List<AgenceDTO> getByVille(@RequestParam String ville) {
+        return agenceService.findByVille(ville).stream().map(agenceMapper::toDto).toList();
+    }
+
+    @GetMapping("/recherche/nom-se-termine-par")
+    public List<AgenceDTO> getByNomEndingWith(@RequestParam String suffixe) {
+        return agenceService.findByNomEndingWith(suffixe).stream().map(agenceMapper::toDto).toList();
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<AgenceDTO> getById(@PathVariable Long id) {
         return agenceService.findById(id)

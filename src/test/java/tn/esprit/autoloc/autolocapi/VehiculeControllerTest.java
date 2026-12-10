@@ -93,4 +93,82 @@ class VehiculeControllerTest {
         assertEquals(HttpStatus.NO_CONTENT, vehiculeController.delete(created.idVehicule()).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, vehiculeController.getById(created.idVehicule()).getStatusCode());
     }
+
+    @Test
+    void rechercheParCategorieRetourneSuvOuBerline() {
+        vehiculeController.create(new VehiculeDTO(
+                null,
+                "DTO-SUV-SEARCH",
+                "Test",
+                "SUV",
+                CategorieVehicule.SUV,
+                new BigDecimal("120.00"),
+                StatutVehicule.DISPONIBLE,
+                null,
+                List.of()));
+        vehiculeController.create(new VehiculeDTO(
+                null,
+                "DTO-BERLINE-SEARCH",
+                "Test",
+                "Berline",
+                CategorieVehicule.BERLINE,
+                new BigDecimal("90.00"),
+                StatutVehicule.DISPONIBLE,
+                null,
+                List.of()));
+        vehiculeController.create(new VehiculeDTO(
+                null,
+                "DTO-CITADINE-SEARCH",
+                "Test",
+                "Citadine",
+                CategorieVehicule.CITADINE,
+                new BigDecimal("60.00"),
+                StatutVehicule.DISPONIBLE,
+                null,
+                List.of()));
+
+        List<VehiculeDTO> resultats = vehiculeController.getByCategorieSuvOuBerline();
+
+        assertEquals(2, resultats.size());
+        assertTrue(resultats.stream().allMatch(vehicule ->
+                vehicule.categorie() == CategorieVehicule.SUV
+                        || vehicule.categorie() == CategorieVehicule.BERLINE));
+    }
+
+    @Test
+    void rechercheEtComptageParAgenceUtilisentLesAssociations() {
+        Agence agence = new Agence();
+        agence.setNom("Agence Affectation Test");
+        agence.setVille("Tunis");
+        agence.setAdresse("Centre Ville");
+        agence = agenceRepository.save(agence);
+        Long idAgence = agence.getIdAgence();
+
+        VehiculeDTO created = vehiculeController.create(new VehiculeDTO(
+                null,
+                "DTO-AGENCY-SEARCH",
+                "Test",
+                "Agence",
+                CategorieVehicule.BERLINE,
+                new BigDecimal("100.00"),
+                StatutVehicule.DISPONIBLE,
+                idAgence,
+                List.of()));
+
+        List<VehiculeDTO> resultats = vehiculeController.getByAgence(idAgence);
+        assertEquals(1, resultats.size());
+        assertEquals(created.idVehicule(), resultats.get(0).idVehicule());
+
+        Object[] statistique = vehiculeController.compterVehiculesParAgence().stream()
+                .filter(row -> ((Agence) row[0]).getIdAgence().equals(idAgence))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1L, statistique[1]);
+    }
+
+    @Test
+    void rechercheVehiculesParAgenceInexistanteRetourne404() {
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> vehiculeController.getByAgence(Long.MAX_VALUE));
+    }
 }

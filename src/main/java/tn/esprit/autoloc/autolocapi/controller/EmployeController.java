@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.autolocapi.domain.Employe;
 import tn.esprit.autoloc.autolocapi.dto.EmployeDTO;
 import tn.esprit.autoloc.autolocapi.mapper.EmployeMapper;
+import tn.esprit.autoloc.autolocapi.service.AffectationService;
 import tn.esprit.autoloc.autolocapi.service.EmployeService;
 
 @RestController
@@ -13,10 +14,15 @@ import tn.esprit.autoloc.autolocapi.service.EmployeService;
 public class EmployeController {
 
     private final EmployeService employeService;
+    private final AffectationService affectationService;
     private final EmployeMapper employeMapper;
 
-    public EmployeController(EmployeService employeService, EmployeMapper employeMapper) {
+    public EmployeController(
+            EmployeService employeService,
+            AffectationService affectationService,
+            EmployeMapper employeMapper) {
         this.employeService = employeService;
+        this.affectationService = affectationService;
         this.employeMapper = employeMapper;
     }
 
@@ -61,13 +67,13 @@ public class EmployeController {
 
     @PutMapping("/{id}/desaffecter")
     public EmployeDTO desaffecter(@PathVariable("id") Long idEmploye) {
-        return employeMapper.toDto(employeService.desaffecterEmploye(idEmploye));
+        return employeMapper.toDto(affectationService.desaffecterEmploye(idEmploye));
     }
 
     @PutMapping("/{id}/affecter/{idAgence}")
     public EmployeDTO affecter(
             @PathVariable("id") Long idEmploye,
             @PathVariable Long idAgence) {
-        return employeMapper.toDto(employeService.affecterEmploye(idEmploye, idAgence));
+        return employeMapper.toDto(affectationService.affecterEmploye(idEmploye, idAgence));
     }
 }

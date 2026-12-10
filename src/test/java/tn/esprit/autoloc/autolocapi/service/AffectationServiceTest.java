@@ -13,7 +13,6 @@ import tn.esprit.autoloc.autolocapi.repository.AgenceRepository;
 import tn.esprit.autoloc.autolocapi.repository.EmployeRepository;
 import tn.esprit.autoloc.autolocapi.repository.EquipementRepository;
 import tn.esprit.autoloc.autolocapi.repository.VehiculeRepository;
-import tn.esprit.autoloc.autolocapi.validation.VehiculeValidator;
 
 import java.util.ArrayList;
 import java.util.Optional;
@@ -34,23 +33,16 @@ class AffectationServiceTest {
     private VehiculeRepository vehiculeRepository;
     @Mock
     private EquipementRepository equipementRepository;
-    @Mock
-    private VehiculeValidator vehiculeValidator;
-    @Mock
-    private JournalisationService journalisationService;
 
-    private EmployeService employeService;
-    private VehiculeService vehiculeService;
+    private AffectationService affectationService;
 
     @BeforeEach
     void setUp() {
-        employeService = new EmployeService(employeRepository, agenceRepository);
-        vehiculeService = new VehiculeService(
-                vehiculeRepository,
+        affectationService = new AffectationService(
+                employeRepository,
                 agenceRepository,
-                equipementRepository,
-                vehiculeValidator,
-                journalisationService
+                vehiculeRepository,
+                equipementRepository
         );
     }
 
@@ -67,11 +59,11 @@ class AffectationServiceTest {
         when(employeRepository.save(any(Employe.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> employeService.affecterEmploye(1L, 2L));
+                () -> affectationService.affecterEmploye(1L, 2L));
         verify(agenceRepository, never()).findById(2L);
 
-        assertNull(employeService.desaffecterEmploye(1L).getAgence());
-        assertEquals(nouvelleAgence, employeService.affecterEmploye(1L, 2L).getAgence());
+        assertNull(affectationService.desaffecterEmploye(1L).getAgence());
+        assertEquals(nouvelleAgence, affectationService.affecterEmploye(1L, 2L).getAgence());
     }
 
     @Test
@@ -85,11 +77,11 @@ class AffectationServiceTest {
         when(equipementRepository.findById(3L)).thenReturn(Optional.of(equipement));
         when(vehiculeRepository.save(any(Vehicule.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        vehiculeService.affecterEquipement(1L, 3L);
-        vehiculeService.affecterEquipement(1L, 3L);
+        affectationService.affecterEquipement(1L, 3L);
+        affectationService.affecterEquipement(1L, 3L);
         assertEquals(1, vehicule.getEquipements().size());
 
-        vehiculeService.desaffecterEquipement(1L, 3L);
+        affectationService.desaffecterEquipement(1L, 3L);
         assertEquals(0, vehicule.getEquipements().size());
     }
 }

@@ -8,6 +8,7 @@ import tn.esprit.autoloc.autolocapi.domain.Maintenance;
 import tn.esprit.autoloc.autolocapi.repository.VehiculeRepository;
 import tn.esprit.autoloc.autolocapi.repository.MaintenanceRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,6 +29,10 @@ public class MaintenanceService {
 
     public Optional<Maintenance> findById(Long id) {
         return maintenanceRepository.findById(id);
+    }
+
+    public List<Maintenance> findByDateFinBetween(LocalDate dateDebut, LocalDate dateFin) {
+        return maintenanceRepository.findByDateFinBetween(dateDebut, dateFin);
     }
 
     public Maintenance save(Maintenance maintenance) {

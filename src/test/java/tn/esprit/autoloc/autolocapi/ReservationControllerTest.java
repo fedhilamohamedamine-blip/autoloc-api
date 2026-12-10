@@ -95,4 +95,39 @@ class ReservationControllerTest {
         assertEquals(HttpStatus.NOT_FOUND,
                 reservationController.getById(created.idReservation()).getStatusCode());
     }
+
+    @Test
+    void rechercheEtComptageParClientUtilisentLesAssociations() {
+        Client client = new Client();
+        client.setNom("Client");
+        client.setPrenom("Recherche");
+        client.setEmail("client.search@example.com");
+        client = clientRepository.save(client);
+        Long idClient = client.getIdClient();
+
+        ReservationDTO created = reservationController.create(new ReservationDTO(
+                null,
+                LocalDate.of(2026, 3, 1),
+                LocalDate.of(2026, 3, 5),
+                StatutReservation.CONFIRMEE,
+                idClient,
+                null,
+                null));
+
+        var resultats = reservationController.getByClient(idClient);
+        assertEquals(1, resultats.size());
+        assertEquals(created.idReservation(), resultats.get(0).idReservation());
+
+        Object[] statistique = reservationController.compterReservationsParClient().stream()
+                .filter(row -> ((Client) row[0]).getIdClient().equals(idClient))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1L, statistique[1]);
+    }
+
+    @Test
+    void rechercheReservationsParClientInexistantRetourne404() {
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> reservationController.getByClient(Long.MAX_VALUE));
+    }
 }
